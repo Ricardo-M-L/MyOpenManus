@@ -6,6 +6,8 @@ When you have finished all the tasks, call this tool to end the work."""
 
 
 class Terminate(BaseTool):
+    """终止工具类，用于结束当前交互会话。"""
+    
     name: str = "terminate"
     description: str = _TERMINATE_DESCRIPTION
     parameters: dict = {

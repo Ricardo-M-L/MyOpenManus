@@ -16,21 +16,21 @@ from app.tool.str_replace_editor import StrReplaceEditor
 
 
 class Manus(ToolCallAgent):
-    """A versatile general-purpose agent with support for both local and MCP tools."""
+    """一个多功能通用智能体，支持本地和MCP工具。"""
 
     name: str = "Manus"
-    description: str = "A versatile agent that can solve various tasks using multiple tools including MCP-based tools"
+    description: str = "一个多功能智能体，可以使用多种工具（包括基于MCP的工具）解决各种任务"
 
     system_prompt: str = SYSTEM_PROMPT.format(directory=config.workspace_root)
     next_step_prompt: str = NEXT_STEP_PROMPT
 
-    max_observe: int = 10000
-    max_steps: int = 20
+    max_observe: int = 10000  # 最大观察长度
+    max_steps: int = 20  # 最大步骤数
 
-    # MCP clients for remote tool access
+    # 用于远程工具访问的MCP客户端
     mcp_clients: MCPClients = Field(default_factory=MCPClients)
 
-    # Add general-purpose tools to the tool collection
+    # 向工具集合添加通用工具
     available_tools: ToolCollection = Field(
         default_factory=lambda: ToolCollection(
             PythonExecute(),
@@ -44,7 +44,7 @@ class Manus(ToolCallAgent):
     special_tool_names: list[str] = Field(default_factory=lambda: [Terminate().name])
     browser_context_helper: Optional[BrowserContextHelper] = None
 
-    # Track connected MCP servers
+    # 跟踪已连接的MCP服务器
     connected_servers: Dict[str, str] = Field(
         default_factory=dict
     )  # server_id -> url/command
@@ -52,27 +52,31 @@ class Manus(ToolCallAgent):
 
     @model_validator(mode="after")
     def initialize_helper(self) -> "Manus":
-        """Initialize basic components synchronously."""
+        """同步初始化基本组件。"""
         self.browser_context_helper = BrowserContextHelper(self)
         return self
 
     @classmethod
     async def create(cls, **kwargs) -> "Manus":
-        """Factory method to create and properly initialize a Manus instance."""
+        """工厂方法，创建并正确初始化Manus实例。
+        
+        Returns:
+            初始化完成的Manus实例
+        """
         instance = cls(**kwargs)
         await instance.initialize_mcp_servers()
         instance._initialized = True
         return instance
 
     async def initialize_mcp_servers(self) -> None:
-        """Initialize connections to configured MCP servers."""
+        """初始化到配置的MCP服务器的连接。"""
         for server_id, server_config in config.mcp_config.servers.items():
             try:
                 if server_config.type == "sse":
                     if server_config.url:
                         await self.connect_mcp_server(server_config.url, server_id)
                         logger.info(
-                            f"Connected to MCP server {server_id} at {server_config.url}"
+                            f"已连接到MCP服务器 {server_id}，地址: {server_config.url}"
                         )
                 elif server_config.type == "stdio":
                     if server_config.command:
@@ -83,10 +87,10 @@ class Manus(ToolCallAgent):
                             stdio_args=server_config.args,
                         )
                         logger.info(
-                            f"Connected to MCP server {server_id} using command {server_config.command}"
+                            f"已连接到MCP服务器 {server_id}，使用命令: {server_config.command}"
                         )
             except Exception as e:
-                logger.error(f"Failed to connect to MCP server {server_id}: {e}")
+                logger.error(f"连接到MCP服务器 {server_id} 失败: {e}")
 
     async def connect_mcp_server(
         self,
@@ -95,7 +99,14 @@ class Manus(ToolCallAgent):
         use_stdio: bool = False,
         stdio_args: List[str] = None,
     ) -> None:
-        """Connect to an MCP server and add its tools."""
+        """连接到MCP服务器并添加其工具。
+        
+        Args:
+            server_url: 服务器URL或命令
+            server_id: 服务器ID
+            use_stdio: 是否使用stdio连接
+            stdio_args: stdio命令的参数
+        """
         if use_stdio:
             await self.mcp_clients.connect_stdio(
                 server_url, stdio_args or [], server_id

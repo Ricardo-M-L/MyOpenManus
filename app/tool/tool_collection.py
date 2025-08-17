@@ -1,4 +1,4 @@
-"""Collection classes for managing multiple tools."""
+"""用于管理多个工具的集合类。"""
 from typing import Any, Dict, List
 
 from app.exceptions import ToolError
@@ -7,27 +7,47 @@ from app.tool.base import BaseTool, ToolFailure, ToolResult
 
 
 class ToolCollection:
-    """A collection of defined tools."""
+    """已定义工具的集合类。"""
 
     class Config:
         arbitrary_types_allowed = True
 
     def __init__(self, *tools: BaseTool):
+        """初始化工具集合。
+        
+        Args:
+            *tools: 要添加到集合中的工具
+        """
         self.tools = tools
         self.tool_map = {tool.name: tool for tool in tools}
 
     def __iter__(self):
+        """返回工具的迭代器。"""
         return iter(self.tools)
 
     def to_params(self) -> List[Dict[str, Any]]:
+        """将所有工具转换为参数格式。
+        
+        Returns:
+            工具参数列表
+        """
         return [tool.to_param() for tool in self.tools]
 
     async def execute(
         self, *, name: str, tool_input: Dict[str, Any] = None
     ) -> ToolResult:
+        """执行指定名称的工具。
+        
+        Args:
+            name: 工具名称
+            tool_input: 工具输入参数
+            
+        Returns:
+            工具执行结果
+        """
         tool = self.tool_map.get(name)
         if not tool:
-            return ToolFailure(error=f"Tool {name} is invalid")
+            return ToolFailure(error=f"工具 {name} 无效")
         try:
             result = await tool(**tool_input)
             return result
@@ -35,7 +55,11 @@ class ToolCollection:
             return ToolFailure(error=e.message)
 
     async def execute_all(self) -> List[ToolResult]:
-        """Execute all tools in the collection sequentially."""
+        """按顺序执行集合中的所有工具。
+        
+        Returns:
+            所有工具的执行结果列表
+        """
         results = []
         for tool in self.tools:
             try:
@@ -46,15 +70,29 @@ class ToolCollection:
         return results
 
     def get_tool(self, name: str) -> BaseTool:
+        """根据名称获取工具。
+        
+        Args:
+            name: 工具名称
+            
+        Returns:
+            工具实例，如果不存在则返回None
+        """
         return self.tool_map.get(name)
 
     def add_tool(self, tool: BaseTool):
-        """Add a single tool to the collection.
+        """向集合中添加单个工具。
 
-        If a tool with the same name already exists, it will be skipped and a warning will be logged.
+        如果已存在同名工具，将跳过并记录警告。
+        
+        Args:
+            tool: 要添加的工具
+            
+        Returns:
+            self，支持链式调用
         """
         if tool.name in self.tool_map:
-            logger.warning(f"Tool {tool.name} already exists in collection, skipping")
+            logger.warning(f"工具 {tool.name} 已存在于集合中，跳过")
             return self
 
         self.tools += (tool,)
@@ -62,9 +100,15 @@ class ToolCollection:
         return self
 
     def add_tools(self, *tools: BaseTool):
-        """Add multiple tools to the collection.
+        """向集合中添加多个工具。
 
-        If any tool has a name conflict with an existing tool, it will be skipped and a warning will be logged.
+        如果任何工具与现有工具名称冲突，将跳过并记录警告。
+        
+        Args:
+            *tools: 要添加的工具
+            
+        Returns:
+            self，支持链式调用
         """
         for tool in tools:
             self.add_tool(tool)

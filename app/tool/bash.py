@@ -6,22 +6,22 @@ from app.exceptions import ToolError
 from app.tool.base import BaseTool, CLIResult
 
 
-_BASH_DESCRIPTION = """Execute a bash command in the terminal.
-* Long running commands: For commands that may run indefinitely, it should be run in the background and the output should be redirected to a file, e.g. command = `python3 app.py > server.log 2>&1 &`.
-* Interactive: If a bash command returns exit code `-1`, this means the process is not yet finished. The assistant must then send a second call to terminal with an empty `command` (which will retrieve any additional logs), or it can send additional text (set `command` to the text) to STDIN of the running process, or it can send command=`ctrl+c` to interrupt the process.
-* Timeout: If a command execution result says "Command timed out. Sending SIGINT to the process", the assistant should retry running the command in the background.
+_BASH_DESCRIPTION = """在终端中执行bash命令。
+* 长时间运行的命令：对于可能无限期运行的命令，应该在后台运行并将输出重定向到文件，例如 command = `python3 app.py > server.log 2>&1 &`。
+* 交互式：如果bash命令返回退出代码 `-1`，这意味着进程尚未完成。助手必须发送第二个调用到终端，使用空的 `command`（这将检索任何额外的日志），或者它可以发送额外的文本（将 `command` 设置为文本）到运行进程的STDIN，或者它可以发送 command=`ctrl+c` 来中断进程。
+* 超时：如果命令执行结果说"命令超时。向进程发送SIGINT"，助手应该重试在后台运行命令。
 """
 
 
 class _BashSession:
-    """A session of a bash shell."""
+    """bash shell的会话类。"""
 
     _started: bool
     _process: asyncio.subprocess.Process
 
     command: str = "/bin/bash"
-    _output_delay: float = 0.2  # seconds
-    _timeout: float = 120.0  # seconds
+    _output_delay: float = 0.2  # 秒
+    _timeout: float = 120.0  # 秒
     _sentinel: str = "<<exit>>"
 
     def __init__(self):
@@ -29,6 +29,7 @@ class _BashSession:
         self._timed_out = False
 
     async def start(self):
+        """启动bash会话。"""
         if self._started:
             return
 
@@ -45,56 +46,56 @@ class _BashSession:
         self._started = True
 
     def stop(self):
-        """Terminate the bash shell."""
+        """终止bash shell。"""
         if not self._started:
-            raise ToolError("Session has not started.")
+            raise ToolError("会话尚未启动。")
         if self._process.returncode is not None:
             return
         self._process.terminate()
 
     async def run(self, command: str):
-        """Execute a command in the bash shell."""
+        """在bash shell中执行命令。"""
         if not self._started:
-            raise ToolError("Session has not started.")
+            raise ToolError("会话尚未启动。")
         if self._process.returncode is not None:
             return CLIResult(
-                system="tool must be restarted",
-                error=f"bash has exited with returncode {self._process.returncode}",
+                system="工具必须重新启动",
+                error=f"bash已退出，返回代码为 {self._process.returncode}",
             )
         if self._timed_out:
             raise ToolError(
-                f"timed out: bash has not returned in {self._timeout} seconds and must be restarted",
+                f"超时：bash在 {self._timeout} 秒内没有返回，必须重新启动",
             )
 
-        # we know these are not None because we created the process with PIPEs
+        # 我们知道这些不是None，因为我们用PIPE创建了进程
         assert self._process.stdin
         assert self._process.stdout
         assert self._process.stderr
 
-        # send command to the process
+        # 向进程发送命令
         self._process.stdin.write(
             command.encode() + f"; echo '{self._sentinel}'\n".encode()
         )
         await self._process.stdin.drain()
 
-        # read output from the process, until the sentinel is found
+        # 从进程读取输出，直到找到标记
         try:
             async with asyncio.timeout(self._timeout):
                 while True:
                     await asyncio.sleep(self._output_delay)
-                    # if we read directly from stdout/stderr, it will wait forever for
-                    # EOF. use the StreamReader buffer directly instead.
+                    # 如果我们直接从stdout/stderr读取，它会永远等待EOF。
+                    # 直接使用StreamReader缓冲区。
                     output = (
                         self._process.stdout._buffer.decode()
                     )  # pyright: ignore[reportAttributeAccessIssue]
                     if self._sentinel in output:
-                        # strip the sentinel and break
+                        # 去除标记并跳出
                         output = output[: output.index(self._sentinel)]
                         break
         except asyncio.TimeoutError:
             self._timed_out = True
             raise ToolError(
-                f"timed out: bash has not returned in {self._timeout} seconds and must be restarted",
+                f"超时：bash在 {self._timeout} 秒内没有返回，必须重新启动",
             ) from None
 
         if output.endswith("\n"):
@@ -106,7 +107,7 @@ class _BashSession:
         if error.endswith("\n"):
             error = error[:-1]
 
-        # clear the buffers so that the next output can be read correctly
+        # 清除缓冲区，以便下次输出可以正确读取
         self._process.stdout._buffer.clear()  # pyright: ignore[reportAttributeAccessIssue]
         self._process.stderr._buffer.clear()  # pyright: ignore[reportAttributeAccessIssue]
 
@@ -140,7 +141,7 @@ class Bash(BaseTool):
             self._session = _BashSession()
             await self._session.start()
 
-            return CLIResult(system="tool has been restarted.")
+            return CLIResult(system="工具已重新启动。")
 
         if self._session is None:
             self._session = _BashSession()
@@ -149,7 +150,7 @@ class Bash(BaseTool):
         if command is not None:
             return await self._session.run(command)
 
-        raise ToolError("no command provided.")
+        raise ToolError("未提供命令。")
 
 
 if __name__ == "__main__":

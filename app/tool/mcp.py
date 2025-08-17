@@ -12,49 +12,49 @@ from app.tool.tool_collection import ToolCollection
 
 
 class MCPClientTool(BaseTool):
-    """Represents a tool proxy that can be called on the MCP server from the client side."""
+    """表示一个工具代理，可以从客户端调用MCP服务器上的工具。"""
 
     session: Optional[ClientSession] = None
-    server_id: str = ""  # Add server identifier
+    server_id: str = ""  # 添加服务器标识符
     original_name: str = ""
 
     async def execute(self, **kwargs) -> ToolResult:
-        """Execute the tool by making a remote call to the MCP server."""
+        """通过向MCP服务器进行远程调用来执行工具。"""
         if not self.session:
-            return ToolResult(error="Not connected to MCP server")
+            return ToolResult(error="未连接到MCP服务器")
 
         try:
-            logger.info(f"Executing tool: {self.original_name}")
+            logger.info(f"执行工具: {self.original_name}")
             result = await self.session.call_tool(self.original_name, kwargs)
             content_str = ", ".join(
                 item.text for item in result.content if isinstance(item, TextContent)
             )
-            return ToolResult(output=content_str or "No output returned.")
+            return ToolResult(output=content_str or "未返回输出。")
         except Exception as e:
-            return ToolResult(error=f"Error executing tool: {str(e)}")
+            return ToolResult(error=f"执行工具时出错: {str(e)}")
 
 
 class MCPClients(ToolCollection):
     """
-    A collection of tools that connects to multiple MCP servers and manages available tools through the Model Context Protocol.
+    一个工具集合，连接到多个MCP服务器并通过模型上下文协议管理可用工具。
     """
 
     sessions: Dict[str, ClientSession] = {}
     exit_stacks: Dict[str, AsyncExitStack] = {}
-    description: str = "MCP client tools for server interaction"
+    description: str = "用于服务器交互的MCP客户端工具"
 
     def __init__(self):
-        super().__init__()  # Initialize with empty tools list
-        self.name = "mcp"  # Keep name for backward compatibility
+        super().__init__()  # 使用空工具列表初始化
+        self.name = "mcp"  # 保持名称以向后兼容
 
     async def connect_sse(self, server_url: str, server_id: str = "") -> None:
-        """Connect to an MCP server using SSE transport."""
+        """使用SSE传输连接到MCP服务器。"""
         if not server_url:
-            raise ValueError("Server URL is required.")
+            raise ValueError("需要服务器URL。")
 
         server_id = server_id or server_url
 
-        # Always ensure clean disconnection before new connection
+        # 在建立新连接之前始终确保清理断开连接
         if server_id in self.sessions:
             await self.disconnect(server_id)
 
@@ -71,13 +71,13 @@ class MCPClients(ToolCollection):
     async def connect_stdio(
         self, command: str, args: List[str], server_id: str = ""
     ) -> None:
-        """Connect to an MCP server using stdio transport."""
+        """使用stdio传输连接到MCP服务器。"""
         if not command:
-            raise ValueError("Server command is required.")
+            raise ValueError("需要服务器命令。")
 
         server_id = server_id or command
 
-        # Always ensure clean disconnection before new connection
+        # 在建立新连接之前始终确保清理断开连接
         if server_id in self.sessions:
             await self.disconnect(server_id)
 
@@ -95,7 +95,7 @@ class MCPClients(ToolCollection):
         await self._initialize_and_list_tools(server_id)
 
     async def _initialize_and_list_tools(self, server_id: str) -> None:
-        """Initialize session and populate tool map."""
+        """初始化会话并填充工具映射。"""
         session = self.sessions.get(server_id)
         if not session:
             raise RuntimeError(f"Session not initialized for server {server_id}")

@@ -1,8 +1,8 @@
 """
-Crawl4AI Web Crawler Tool for OpenManus
+OpenManus的Crawl4AI网络爬虫工具
 
-This tool integrates Crawl4AI, a high-performance web crawler designed for LLMs and AI agents,
-providing fast, precise, and AI-ready data extraction with clean Markdown generation.
+此工具集成了Crawl4AI，这是一个专为LLM和AI智能体设计的高性能网络爬虫，
+提供快速、精确和AI就绪的数据提取，并生成干净的Markdown。
 """
 
 import asyncio
@@ -15,21 +15,21 @@ from app.tool.base import BaseTool, ToolResult
 
 class Crawl4aiTool(BaseTool):
     """
-    Web crawler tool powered by Crawl4AI.
+    由Crawl4AI驱动的网络爬虫工具。
 
-    Provides clean markdown extraction optimized for AI processing.
+    提供专为AI处理优化的干净markdown提取。
     """
 
     name: str = "crawl4ai"
-    description: str = """Web crawler that extracts clean, AI-ready content from web pages.
+    description: str = """从网页提取干净、AI就绪内容的网络爬虫。
 
-    Features:
-    - Extracts clean markdown content optimized for LLMs
-    - Handles JavaScript-heavy sites and dynamic content
-    - Supports multiple URLs in a single request
-    - Fast and reliable with built-in error handling
+    功能特点：
+    - 提取专为LLM优化的干净markdown内容
+    - 处理JavaScript密集型网站和动态内容
+    - 支持在单个请求中处理多个URL
+    - 快速可靠，具有内置错误处理
 
-    Perfect for content analysis, research, and feeding web content to AI models."""
+    非常适合内容分析、研究和向AI模型提供网络内容。"""
 
     parameters: dict = {
         "type": "object",
@@ -37,24 +37,24 @@ class Crawl4aiTool(BaseTool):
             "urls": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "(required) List of URLs to crawl. Can be a single URL or multiple URLs.",
+                "description": "(必需) 要爬取的URL列表。可以是单个URL或多个URL。",
                 "minItems": 1,
             },
             "timeout": {
                 "type": "integer",
-                "description": "(optional) Timeout in seconds for each URL. Default is 30.",
+                "description": "(可选) 每个URL的超时时间（秒）。默认为30。",
                 "default": 30,
                 "minimum": 5,
                 "maximum": 120,
             },
             "bypass_cache": {
                 "type": "boolean",
-                "description": "(optional) Whether to bypass cache and fetch fresh content. Default is false.",
+                "description": "(可选) 是否绕过缓存并获取新鲜内容。默认为false。",
                 "default": False,
             },
             "word_count_threshold": {
                 "type": "integer",
-                "description": "(optional) Minimum word count for content blocks. Default is 10.",
+                "description": "(可选) 内容块的最小字数。默认为10。",
                 "default": 10,
                 "minimum": 1,
             },
@@ -70,33 +70,33 @@ class Crawl4aiTool(BaseTool):
         word_count_threshold: int = 10,
     ) -> ToolResult:
         """
-        Execute web crawling for the specified URLs.
+        对指定的URL执行网络爬取。
 
         Args:
-            urls: Single URL string or list of URLs to crawl
-            timeout: Timeout in seconds for each URL
-            bypass_cache: Whether to bypass cache
-            word_count_threshold: Minimum word count for content blocks
+            urls: 要爬取的单个URL字符串或URL列表
+            timeout: 每个URL的超时时间（秒）
+            bypass_cache: 是否绕过缓存
+            word_count_threshold: 内容块的最小字数
 
         Returns:
-            ToolResult with crawl results
+            包含爬取结果的ToolResult
         """
-        # Normalize URLs to list
+        # 将URL标准化为列表
         if isinstance(urls, str):
             url_list = [urls]
         else:
             url_list = urls
 
-        # Validate URLs
+        # 验证URL
         valid_urls = []
         for url in url_list:
             if self._is_valid_url(url):
                 valid_urls.append(url)
             else:
-                logger.warning(f"Invalid URL skipped: {url}")
+                logger.warning(f"跳过无效URL: {url}")
 
         if not valid_urls:
-            return ToolResult(error="No valid URLs provided")
+            return ToolResult(error="未提供有效URL")
 
         try:
             # Import crawl4ai components

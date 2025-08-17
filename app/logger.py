@@ -10,7 +10,16 @@ _print_level = "INFO"
 
 
 def define_log_level(print_level="INFO", logfile_level="DEBUG", name: str = None):
-    """Adjust the log level to above level"""
+    """调整日志级别到指定级别以上
+    
+    Args:
+        print_level: 控制台输出日志级别，默认为 "INFO"
+        logfile_level: 文件日志级别，默认为 "DEBUG"
+        name: 日志文件名前缀，可选
+        
+    Returns:
+        配置好的logger实例
+    """
     global _print_level
     _print_level = print_level
 
@@ -18,7 +27,7 @@ def define_log_level(print_level="INFO", logfile_level="DEBUG", name: str = None
     formatted_date = current_date.strftime("%Y%m%d%H%M%S")
     log_name = (
         f"{name}_{formatted_date}" if name else formatted_date
-    )  # name a log with prefix name
+    )  # 使用前缀名称命名日志文件
 
     _logger.remove()
     _logger.add(sys.stderr, level=print_level)
@@ -26,17 +35,19 @@ def define_log_level(print_level="INFO", logfile_level="DEBUG", name: str = None
     return _logger
 
 
+# 创建默认的logger实例
 logger = define_log_level()
 
 
 if __name__ == "__main__":
-    logger.info("Starting application")
-    logger.debug("Debug message")
-    logger.warning("Warning message")
-    logger.error("Error message")
-    logger.critical("Critical message")
+    # 测试日志功能
+    logger.info("启动应用程序")
+    logger.debug("调试消息")
+    logger.warning("警告消息")
+    logger.error("错误消息")
+    logger.critical("严重错误消息")
 
     try:
-        raise ValueError("Test error")
+        raise ValueError("测试错误")
     except Exception as e:
-        logger.exception(f"An error occurred: {e}")
+        logger.exception(f"发生错误: {e}")

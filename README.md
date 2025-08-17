@@ -29,9 +29,36 @@ We're also excited to introduce [OpenManus-RL](https://github.com/OpenManus/Open
 
 ## Installation
 
-We provide two installation methods. Method 2 (using uv) is recommended for faster installation and better dependency management.
+We provide two installation methods. **Method 1 (using uv) is recommended** for faster installation and better dependency management.
 
-### Method 1: Using conda
+### Method 1: Using uv (Recommended)
+
+1. Install uv (A fast Python package installer and resolver):
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+2. Clone the repository:
+
+```bash
+git clone https://github.com/FoundationAgents/OpenManus.git
+cd OpenManus
+```
+
+3. Install dependencies (uv will automatically create a virtual environment):
+
+```bash
+uv sync
+```
+
+4. (Optional) Install development dependencies:
+
+```bash
+uv sync --extra dev
+```
+
+### Method 2: Using conda
 
 1. Create a new conda environment:
 
@@ -50,38 +77,23 @@ cd OpenManus
 3. Install dependencies:
 
 ```bash
-pip install -r requirements.txt
+pip install -e .
 ```
 
-### Method 2: Using uv (Recommended)
+### Quick Migration from pip to uv
 
-1. Install uv (A fast Python package installer and resolver):
+If you already have the project installed with pip, you can quickly migrate to uv:
 
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
+./migrate_to_uv.sh
 ```
 
-2. Clone the repository:
-
-```bash
-git clone https://github.com/FoundationAgents/OpenManus.git
-cd OpenManus
-```
-
-3. Create a new virtual environment and activate it:
-
-```bash
-uv venv --python 3.12
-source .venv/bin/activate  # On Unix/macOS
-# Or on Windows:
-# .venv\Scripts\activate
-```
-
-4. Install dependencies:
-
-```bash
-uv pip install -r requirements.txt
-```
+This script will automatically:
+- Install uv if not present
+- Backup your existing virtual environment
+- Set up a new uv environment
+- Install all dependencies
+- Verify the installation
 
 ### Browser Automation Tool (Optional)
 ```bash
@@ -118,23 +130,44 @@ api_key = "sk-..."  # Replace with your actual API key
 
 ## Quick Start
 
-One line for run OpenManus:
+### Using uv (Recommended)
+
+One line to run OpenManus:
 
 ```bash
-python main.py
+uv run python main.py
 ```
 
 Then input your idea via terminal!
 
 For MCP tool version, you can run:
 ```bash
-python run_mcp.py
+uv run python run_mcp.py
 ```
 
 For unstable multi-agent version, you also can run:
 
 ```bash
-python run_flow.py
+uv run python run_flow.py
+```
+
+### Using conda
+
+If you're using conda, run:
+
+```bash
+python main.py
+```
+
+### Using Makefile (uv only)
+
+We also provide convenient Makefile commands:
+
+```bash
+make run          # Run main program
+make run-mcp      # Run MCP server
+make run-flow     # Run Flow
+make help         # Show all available commands
 ```
 
 ### Custom Adding Multiple Agents
@@ -182,6 +215,10 @@ Additionally, we are grateful to [AAAJ](https://github.com/metauto-ai/agent-as-a
 We also thank stepfun(阶跃星辰) for supporting our Hugging Face demo space.
 
 OpenManus is built by contributors from MetaGPT. Huge thanks to this agent community!
+
+## Package Management
+
+This project uses [uv](https://github.com/astral-sh/uv) for fast and reliable Python package management. For detailed information about using uv with this project, see [UV_README.md](UV_README.md).
 
 ## Cite
 ```bibtex

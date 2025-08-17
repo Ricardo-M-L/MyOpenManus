@@ -22,44 +22,49 @@ from app.tool.terminate import Terminate
 
 
 class MCPServer:
-    """MCP Server implementation with tool registration and management."""
+    """MCP 服务器实现，具有工具注册和管理功能。"""
 
     def __init__(self, name: str = "openmanus"):
         self.server = FastMCP(name)
         self.tools: Dict[str, BaseTool] = {}
 
-        # Initialize standard tools
+        # 初始化标准工具
         self.tools["bash"] = Bash()
         self.tools["browser"] = BrowserUseTool()
         self.tools["editor"] = StrReplaceEditor()
         self.tools["terminate"] = Terminate()
 
     def register_tool(self, tool: BaseTool, method_name: Optional[str] = None) -> None:
-        """Register a tool with parameter validation and documentation."""
+        """注册工具，包含参数验证和文档。
+        
+        Args:
+            tool: 要注册的工具
+            method_name: 可选的方法名称
+        """
         tool_name = method_name or tool.name
         tool_param = tool.to_param()
         tool_function = tool_param["function"]
 
-        # Define the async function to be registered
+        # 定义要注册的异步函数
         async def tool_method(**kwargs):
-            logger.info(f"Executing {tool_name}: {kwargs}")
+            logger.info(f"执行 {tool_name}: {kwargs}")
             result = await tool.execute(**kwargs)
 
-            logger.info(f"Result of {tool_name}: {result}")
+            logger.info(f"{tool_name} 的结果: {result}")
 
-            # Handle different types of results (match original logic)
+            # 处理不同类型的结果（匹配原始逻辑）
             if hasattr(result, "model_dump"):
                 return json.dumps(result.model_dump())
             elif isinstance(result, dict):
                 return json.dumps(result)
             return result
 
-        # Set method metadata
+        # 设置方法元数据
         tool_method.__name__ = tool_name
         tool_method.__doc__ = self._build_docstring(tool_function)
         tool_method.__signature__ = self._build_signature(tool_function)
 
-        # Store parameter schema (important for tools that access it programmatically)
+        # 存储参数模式（对于以编程方式访问它的工具很重要）
         param_props = tool_function.get("parameters", {}).get("properties", {})
         required_params = tool_function.get("parameters", {}).get("required", [])
         tool_method._parameter_schema = {
@@ -71,23 +76,30 @@ class MCPServer:
             for param_name, param_details in param_props.items()
         }
 
-        # Register with server
+        # 注册到服务器
         self.server.tool()(tool_method)
-        logger.info(f"Registered tool: {tool_name}")
+        logger.info(f"已注册工具: {tool_name}")
 
     def _build_docstring(self, tool_function: dict) -> str:
-        """Build a formatted docstring from tool function metadata."""
+        """从工具函数元数据构建格式化的文档字符串。
+        
+        Args:
+            tool_function: 工具函数配置字典
+            
+        Returns:
+            格式化的文档字符串
+        """
         description = tool_function.get("description", "")
         param_props = tool_function.get("parameters", {}).get("properties", {})
         required_params = tool_function.get("parameters", {}).get("required", [])
 
-        # Build docstring (match original format)
+        # 构建文档字符串（匹配原始格式）
         docstring = description
         if param_props:
-            docstring += "\n\nParameters:\n"
+            docstring += "\n\n参数:\n"
             for param_name, param_details in param_props.items():
                 required_str = (
-                    "(required)" if param_name in required_params else "(optional)"
+                    "(必需)" if param_name in required_params else "(可选)"
                 )
                 param_type = param_details.get("type", "any")
                 param_desc = param_details.get("description", "")
@@ -98,18 +110,25 @@ class MCPServer:
         return docstring
 
     def _build_signature(self, tool_function: dict) -> Signature:
-        """Build a function signature from tool function metadata."""
+        """从工具函数元数据构建函数签名。
+        
+        Args:
+            tool_function: 工具函数配置字典
+            
+        Returns:
+            函数签名对象
+        """
         param_props = tool_function.get("parameters", {}).get("properties", {})
         required_params = tool_function.get("parameters", {}).get("required", [])
 
         parameters = []
 
-        # Follow original type mapping
+        # 遵循原始类型映射
         for param_name, param_details in param_props.items():
             param_type = param_details.get("type", "")
             default = Parameter.empty if param_name in required_params else None
 
-            # Map JSON Schema types to Python types (same as original)
+            # 将JSON Schema类型映射到Python类型（与原始相同）
             annotation = Any
             if param_type == "string":
                 annotation = str
@@ -124,7 +143,7 @@ class MCPServer:
             elif param_type == "array":
                 annotation = list
 
-            # Create parameter with same structure as original
+            # 创建与原始结构相同的参数
             param = Parameter(
                 name=param_name,
                 kind=Parameter.KEYWORD_ONLY,
@@ -136,32 +155,32 @@ class MCPServer:
         return Signature(parameters=parameters)
 
     async def cleanup(self) -> None:
-        """Clean up server resources."""
-        logger.info("Cleaning up resources")
-        # Follow original cleanup logic - only clean browser tool
+        """清理服务器资源。"""
+        logger.info("清理资源")
+        # 遵循原始清理逻辑 - 仅清理浏览器工具
         if "browser" in self.tools and hasattr(self.tools["browser"], "cleanup"):
             await self.tools["browser"].cleanup()
 
     def register_all_tools(self) -> None:
-        """Register all tools with the server."""
+        """注册所有工具到服务器。"""
         for tool in self.tools.values():
             self.register_tool(tool)
 
     def run(self, transport: str = "stdio") -> None:
-        """Run the MCP server."""
-        # Register all tools
+        """运行MCP服务器。"""
+        # 注册所有工具
         self.register_all_tools()
 
-        # Register cleanup function (match original behavior)
+        # 注册清理函数（匹配原始行为）
         atexit.register(lambda: asyncio.run(self.cleanup()))
 
-        # Start server (with same logging as original)
-        logger.info(f"Starting OpenManus server ({transport} mode)")
+        # 启动服务器（与原始相同）
+        logger.info(f"启动 OpenManus 服务器 ({transport} 模式)")
         self.server.run(transport=transport)
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse command line arguments."""
+    """解析命令行参数。"""
     parser = argparse.ArgumentParser(description="OpenManus MCP Server")
     parser.add_argument(
         "--transport",
@@ -175,6 +194,6 @@ def parse_args() -> argparse.Namespace:
 if __name__ == "__main__":
     args = parse_args()
 
-    # Create and run server (maintaining original flow)
+    # 创建并运行服务器（保持原始流程）
     server = MCPServer()
     server.run(transport=args.transport)

@@ -11,14 +11,14 @@ from app.tool.chart_visualization.python_execute import NormalPythonExecute
 
 class DataAnalysis(ToolCallAgent):
     """
-    A data analysis agent that uses planning to solve various data analysis tasks.
+    一个使用规划来解决各种数据分析任务的数据分析智能体。
 
-    This agent extends ToolCallAgent with a comprehensive set of tools and capabilities,
-    including Data Analysis, Chart Visualization, Data Report.
+    此智能体扩展了ToolCallAgent，具有全面的工具和功能集，
+    包括数据分析、图表可视化、数据报告。
     """
 
     name: str = "Data_Analysis"
-    description: str = "An analytical agent that utilizes python and data visualization tools to solve diverse data analysis tasks"
+    description: str = "一个分析智能体，利用Python和数据可视化工具来解决各种数据分析任务"
 
     system_prompt: str = SYSTEM_PROMPT.format(directory=config.workspace_root)
     next_step_prompt: str = NEXT_STEP_PROMPT
@@ -26,7 +26,7 @@ class DataAnalysis(ToolCallAgent):
     max_observe: int = 15000
     max_steps: int = 20
 
-    # Add general-purpose tools to the tool collection
+    # 向工具集合添加通用工具
     available_tools: ToolCollection = Field(
         default_factory=lambda: ToolCollection(
             NormalPythonExecute(),

@@ -12,14 +12,14 @@ from app.schema import TOOL_CHOICE_TYPE, AgentState, Message, ToolCall, ToolChoi
 from app.tool import CreateChatCompletion, Terminate, ToolCollection
 
 
-TOOL_CALL_REQUIRED = "Tool calls required but none provided"
+TOOL_CALL_REQUIRED = "需要工具调用但未提供"
 
 
 class ToolCallAgent(ReActAgent):
-    """Base agent class for handling tool/function calls with enhanced abstraction"""
+    """处理工具/函数调用的基础智能体类，具有增强的抽象性"""
 
     name: str = "toolcall"
-    description: str = "an agent that can execute tool calls."
+    description: str = "一个可以执行工具调用的智能体。"
 
     system_prompt: str = SYSTEM_PROMPT
     next_step_prompt: str = NEXT_STEP_PROMPT
@@ -37,13 +37,13 @@ class ToolCallAgent(ReActAgent):
     max_observe: Optional[Union[int, bool]] = None
 
     async def think(self) -> bool:
-        """Process current state and decide next actions using tools"""
+        """处理当前状态并使用工具决定下一步行动"""
         if self.next_step_prompt:
             user_msg = Message.user_message(self.next_step_prompt)
             self.messages += [user_msg]
 
         try:
-            # Get response with tool options
+            # 获取带有工具选项的响应
             response = await self.llm.ask_tool(
                 messages=self.messages,
                 system_msgs=(
@@ -57,15 +57,15 @@ class ToolCallAgent(ReActAgent):
         except ValueError:
             raise
         except Exception as e:
-            # Check if this is a RetryError containing TokenLimitExceeded
+            # 检查这是否是包含TokenLimitExceeded的RetryError
             if hasattr(e, "__cause__") and isinstance(e.__cause__, TokenLimitExceeded):
                 token_limit_error = e.__cause__
                 logger.error(
-                    f"🚨 Token limit error (from RetryError): {token_limit_error}"
+                    f"🚨 令牌限制错误（来自RetryError）: {token_limit_error}"
                 )
                 self.memory.add_message(
                     Message.assistant_message(
-                        f"Maximum token limit reached, cannot continue execution: {str(token_limit_error)}"
+                        f"已达到最大令牌限制，无法继续执行: {str(token_limit_error)}"
                     )
                 )
                 self.state = AgentState.FINISHED
@@ -77,33 +77,33 @@ class ToolCallAgent(ReActAgent):
         )
         content = response.content if response and response.content else ""
 
-        # Log response info
-        logger.info(f"✨ {self.name}'s thoughts: {content}")
+        # 记录响应信息
+        logger.info(f"✨ {self.name} 的思考: {content}")
         logger.info(
-            f"🛠️ {self.name} selected {len(tool_calls) if tool_calls else 0} tools to use"
+            f"🛠️ {self.name} 选择了 {len(tool_calls) if tool_calls else 0} 个工具使用"
         )
         if tool_calls:
             logger.info(
-                f"🧰 Tools being prepared: {[call.function.name for call in tool_calls]}"
+                f"🧰 正在准备的工具: {[call.function.name for call in tool_calls]}"
             )
-            logger.info(f"🔧 Tool arguments: {tool_calls[0].function.arguments}")
+            logger.info(f"🔧 工具参数: {tool_calls[0].function.arguments}")
 
         try:
             if response is None:
-                raise RuntimeError("No response received from the LLM")
+                raise RuntimeError("未从LLM收到响应")
 
-            # Handle different tool_choices modes
+            # 处理不同的tool_choices模式
             if self.tool_choices == ToolChoice.NONE:
                 if tool_calls:
                     logger.warning(
-                        f"🤔 Hmm, {self.name} tried to use tools when they weren't available!"
+                        f"🤔 嗯，{self.name} 在工具不可用时尝试使用工具！"
                     )
                 if content:
                     self.memory.add_message(Message.assistant_message(content))
                     return True
                 return False
 
-            # Create and add assistant message
+            # 创建并添加助手消息
             assistant_msg = (
                 Message.from_tool_calls(content=content, tool_calls=self.tool_calls)
                 if self.tool_calls
@@ -112,9 +112,9 @@ class ToolCallAgent(ReActAgent):
             self.memory.add_message(assistant_msg)
 
             if self.tool_choices == ToolChoice.REQUIRED and not self.tool_calls:
-                return True  # Will be handled in act()
+                return True  # 将在act()中处理
 
-            # For 'auto' mode, continue with content if no commands but content exists
+            # 对于'auto'模式，如果无命令但内容存在，则继续
             if self.tool_choices == ToolChoice.AUTO and not self.tool_calls:
                 return bool(content)
 
@@ -129,17 +129,17 @@ class ToolCallAgent(ReActAgent):
             return False
 
     async def act(self) -> str:
-        """Execute tool calls and handle their results"""
+        """执行工具调用并处理其结果"""
         if not self.tool_calls:
             if self.tool_choices == ToolChoice.REQUIRED:
                 raise ValueError(TOOL_CALL_REQUIRED)
 
-            # Return last message content if no tool calls
+            # 如果无工具调用，则返回最后一条消息内容
             return self.messages[-1].content or "No content or commands to execute"
 
         results = []
         for command in self.tool_calls:
-            # Reset base64_image for each tool call
+            # 为每个工具调用重置base64_image
             self._current_base64_image = None
 
             result = await self.execute_tool(command)
@@ -151,7 +151,7 @@ class ToolCallAgent(ReActAgent):
                 f"🎯 Tool '{command.function.name}' completed its mission! Result: {result}"
             )
 
-            # Add tool response to memory
+            # 将工具响应添加到记忆中
             tool_msg = Message.tool_message(
                 content=result,
                 tool_call_id=command.id,
@@ -164,7 +164,7 @@ class ToolCallAgent(ReActAgent):
         return "\n\n".join(results)
 
     async def execute_tool(self, command: ToolCall) -> str:
-        """Execute a single tool call with robust error handling"""
+        """执行单个工具调用，具有健壮的错误处理"""
         if not command or not command.function or not command.function.name:
             return "Error: Invalid command format"
 
@@ -173,22 +173,22 @@ class ToolCallAgent(ReActAgent):
             return f"Error: Unknown tool '{name}'"
 
         try:
-            # Parse arguments
+            # 解析参数
             args = json.loads(command.function.arguments or "{}")
 
-            # Execute the tool
+            # 执行工具
             logger.info(f"🔧 Activating tool: '{name}'...")
             result = await self.available_tools.execute(name=name, tool_input=args)
 
-            # Handle special tools
+            # 处理特殊工具
             await self._handle_special_tool(name=name, result=result)
 
-            # Check if result is a ToolResult with base64_image
+            # 检查结果是否是ToolResult，包含base64_image
             if hasattr(result, "base64_image") and result.base64_image:
-                # Store the base64_image for later use in tool_message
+                # 存储base64_image以便在tool_message中使用
                 self._current_base64_image = result.base64_image
 
-            # Format result for display (standard case)
+            # 格式化结果用于显示（标准情况）
             observation = (
                 f"Observed output of cmd `{name}` executed:\n{str(result)}"
                 if result
@@ -208,26 +208,26 @@ class ToolCallAgent(ReActAgent):
             return f"Error: {error_msg}"
 
     async def _handle_special_tool(self, name: str, result: Any, **kwargs):
-        """Handle special tool execution and state changes"""
+        """处理特殊工具执行和状态变化"""
         if not self._is_special_tool(name):
             return
 
         if self._should_finish_execution(name=name, result=result, **kwargs):
-            # Set agent state to finished
+            # 将代理状态设置为完成
             logger.info(f"🏁 Special tool '{name}' has completed the task!")
             self.state = AgentState.FINISHED
 
     @staticmethod
     def _should_finish_execution(**kwargs) -> bool:
-        """Determine if tool execution should finish the agent"""
+        """确定工具执行是否应结束代理"""
         return True
 
     def _is_special_tool(self, name: str) -> bool:
-        """Check if tool name is in special tools list"""
+        """检查工具名称是否在特殊工具列表中"""
         return name.lower() in [n.lower() for n in self.special_tool_names]
 
     async def cleanup(self):
-        """Clean up resources used by the agent's tools."""
+        """清理代理工具使用的资源。"""
         logger.info(f"🧹 Cleaning up resources for agent '{self.name}'...")
         for tool_name, tool_instance in self.available_tools.tool_map.items():
             if hasattr(tool_instance, "cleanup") and asyncio.iscoroutinefunction(
@@ -243,7 +243,7 @@ class ToolCallAgent(ReActAgent):
         logger.info(f"✨ Cleanup complete for agent '{self.name}'.")
 
     async def run(self, request: Optional[str] = None) -> str:
-        """Run the agent with cleanup when done."""
+        """运行代理，完成后清理。"""
         try:
             return await super().run(request)
         finally:

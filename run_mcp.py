@@ -9,7 +9,7 @@ from app.logger import logger
 
 
 class MCPRunner:
-    """Runner class for MCP Agent with proper path handling and configuration."""
+    """MCP 智能体运行器类，具有适当的路径处理和配置管理。"""
 
     def __init__(self):
         self.root_path = config.root_path
@@ -21,8 +21,13 @@ class MCPRunner:
         connection_type: str,
         server_url: str | None = None,
     ) -> None:
-        """Initialize the MCP agent with the appropriate connection."""
-        logger.info(f"Initializing MCPAgent with {connection_type} connection...")
+        """使用适当的连接初始化 MCP 智能体。
+        
+        Args:
+            connection_type: 连接类型 ("stdio" 或 "sse")
+            server_url: 服务器URL（用于SSE连接）
+        """
+        logger.info(f"正在使用 {connection_type} 连接初始化 MCPAgent...")
 
         if connection_type == "stdio":
             await self.agent.initialize(
@@ -33,63 +38,71 @@ class MCPRunner:
         else:  # sse
             await self.agent.initialize(connection_type="sse", server_url=server_url)
 
-        logger.info(f"Connected to MCP server via {connection_type}")
+        logger.info(f"已通过 {connection_type} 连接到 MCP 服务器")
 
     async def run_interactive(self) -> None:
-        """Run the agent in interactive mode."""
-        print("\nMCP Agent Interactive Mode (type 'exit' to quit)\n")
+        """以交互模式运行智能体。"""
+        print("\nMCP 智能体交互模式 (输入 'exit' 退出)\n")
         while True:
-            user_input = input("\nEnter your request: ")
+            user_input = input("\n请输入您的请求: ")
             if user_input.lower() in ["exit", "quit", "q"]:
                 break
             response = await self.agent.run(user_input)
-            print(f"\nAgent: {response}")
+            print(f"\n智能体: {response}")
 
     async def run_single_prompt(self, prompt: str) -> None:
-        """Run the agent with a single prompt."""
+        """使用单个提示运行智能体。
+        
+        Args:
+            prompt: 要执行的提示
+        """
         await self.agent.run(prompt)
 
     async def run_default(self) -> None:
-        """Run the agent in default mode."""
-        prompt = input("Enter your prompt: ")
+        """以默认模式运行智能体。"""
+        prompt = input("请输入您的提示: ")
         if not prompt.strip():
-            logger.warning("Empty prompt provided.")
+            logger.warning("提供了空的提示。")
             return
 
-        logger.warning("Processing your request...")
+        logger.warning("正在处理您的请求...")
         await self.agent.run(prompt)
-        logger.info("Request processing completed.")
+        logger.info("请求处理完成。")
 
     async def cleanup(self) -> None:
-        """Clean up agent resources."""
+        """清理智能体资源。"""
         await self.agent.cleanup()
-        logger.info("Session ended")
+        logger.info("会话结束")
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse command line arguments."""
-    parser = argparse.ArgumentParser(description="Run the MCP Agent")
+    """解析命令行参数。
+    
+    Returns:
+        解析后的命令行参数
+    """
+    parser = argparse.ArgumentParser(description="运行 MCP 智能体")
     parser.add_argument(
         "--connection",
         "-c",
         choices=["stdio", "sse"],
         default="stdio",
-        help="Connection type: stdio or sse",
+        help="连接类型: stdio 或 sse",
     )
     parser.add_argument(
         "--server-url",
         default="http://127.0.0.1:8000/sse",
-        help="URL for SSE connection",
+        help="SSE 连接的 URL",
     )
     parser.add_argument(
-        "--interactive", "-i", action="store_true", help="Run in interactive mode"
+        "--interactive", "-i", action="store_true", help="以交互模式运行"
     )
-    parser.add_argument("--prompt", "-p", help="Single prompt to execute and exit")
+    parser.add_argument("--prompt", "-p", help="执行单个提示并退出")
     return parser.parse_args()
 
 
 async def run_mcp() -> None:
-    """Main entry point for the MCP runner."""
+    """MCP 运行器的主入口点。"""
     args = parse_args()
     runner = MCPRunner()
 
@@ -104,9 +117,9 @@ async def run_mcp() -> None:
             await runner.run_default()
 
     except KeyboardInterrupt:
-        logger.info("Program interrupted by user")
+        logger.info("程序被用户中断")
     except Exception as e:
-        logger.error(f"Error running MCPAgent: {str(e)}", exc_info=True)
+        logger.error(f"运行 MCPAgent 时出错: {str(e)}", exc_info=True)
         sys.exit(1)
     finally:
         await runner.cleanup()

@@ -1,0 +1,12 @@
+[uv]
+# 设置Python版本
+python = "3.12"
+
+[uv.sources]
+# 可以在这里添加自定义的包源
+# 例如使用国内镜像源
+# pypi = {url = "https://pypi.tuna.tsinghua.edu.cn/simple/"}
+
+[uv.venv]
+# 虚拟环境配置
+prompt = "openmanus"
